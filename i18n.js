@@ -6,8 +6,9 @@
      automatiquement dès qu'ils apparaissent dans la page.
    - Pour ajouter une phrase : ajouter une ligne dans ROWS. Pour ajouter une langue :
      ajouter une entrée dans LANGS et une colonne à chaque ligne de ROWS.
-   - Le contenu saisi dans l'administration (titres d'actualités, biographies, résumés…) reste
-     dans la langue où il a été écrit. */
+   - Tout ce qui n'est pas dans le dictionnaire (contenu de la base de données, dates, noms…) est
+     traduit automatiquement (service Google Translate, repli MyMemory), avec cache dans le navigateur.
+     Nécessite que le visiteur ait accès à Internet. */
 (function () {
   'use strict';
 
@@ -386,26 +387,134 @@
   var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1, SVG: 1 };
   var busy = false;
 
+  var textShown = new WeakMap(); // nœud -> dernière valeur écrite par nous
+  var attrShown = new WeakMap();
+
+  /* ===== Traduction automatique de secours (tout ce qui n'est pas dans le dictionnaire) ===== */
+  var MT_CODE = { en: 'en', es: 'es', pt: 'pt', ar: 'ar', zh: 'zh-CN' };
+  var mtCache = {}, mtLoaded = {}, mtQueue = [], mtTimer = null, mtActive = 0, mtSaveT = null, mtFail = {};
+  function mtLoad(lang) {
+    if (mtLoaded[lang]) return; mtLoaded[lang] = 1; mtCache[lang] = {};
+    try { mtCache[lang] = JSON.parse(localStorage.getItem('cemv_mt_' + lang) || '{}') || {}; } catch (e) {}
+  }
+  function mtSave(lang) {
+    clearTimeout(mtSaveT);
+    mtSaveT = setTimeout(function () {
+      try {
+        var j = JSON.stringify(mtCache[lang]);
+        if (j.length > 1500000) { mtCache[lang] = {}; j = '{}'; }
+        localStorage.setItem('cemv_mt_' + lang, j);
+      } catch (e) {}
+    }, 800);
+  }
+  function mtEligible(text, el) {
+    if (cur === 'fr') return false;
+    var t = norm(text);
+    if (t.length < 2 || !/\p{L}/u.test(t)) return false;
+    if (/^[\w.+-]+@[\w.-]+\.\w+$/.test(t) || /^(https?:\/\/|www\.)\S+$/i.test(t)) return false;
+    if (el && el.closest && el.closest('[data-no-i18n],[class*="admin"],[id*="admin"]')) return false;
+    return true;
+  }
+  function mtGet(text) { mtLoad(cur); return mtCache[cur][norm(text)]; }
+  function mtAsk(text, lang, cb) {
+    var tl = MT_CODE[lang];
+    var piece = function (str, done) {
+      var body = 'client=gtx&sl=auto&tl=' + tl + '&dt=t&q=' + encodeURIComponent(str);
+      fetch('https://translate.googleapis.com/translate_a/single', {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body
+      }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (j) { done(j[0].map(function (x) { return x[0] || ''; }).join('')); })
+        .catch(function () {
+          if (str.length > 450) return done(null);
+          fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(str) + '&langpair=fr|' + tl)
+            .then(function (r) { return r.json(); })
+            .then(function (j) { var t = j && j.responseData && j.responseData.translatedText; done(t && !/MYMEMORY|QUERY LENGTH/i.test(t) ? t : null); })
+            .catch(function () { done(null); });
+        });
+    };
+    // Coupe les très longs textes sur les fins de phrase
+    var chunks = [], cut = norm(text).match(/[^.!?؟。]+[.!?؟。]*\s*/g) || [text], buf = '';
+    cut.forEach(function (c) { if ((buf + c).length > 1200 && buf) { chunks.push(buf); buf = ''; } buf += c; });
+    if (buf) chunks.push(buf);
+    var out = [], left = chunks.length, ok = true;
+    chunks.forEach(function (c, i) {
+      piece(c, function (t) { if (t == null) ok = false; out[i] = t; if (--left === 0) cb(ok ? out.join('') : null); });
+    });
+  }
+  function mtQueueAdd(text, lang, apply) {
+    mtQueue.push({ text: text, lang: lang, apply: apply });
+    if (!mtTimer) mtTimer = setTimeout(mtFlush, 60);
+  }
+  function mtFlush() {
+    mtTimer = null;
+    var q = mtQueue; mtQueue = [];
+    var groups = {};
+    q.forEach(function (it) { var k = it.lang + '\u0001' + norm(it.text); (groups[k] = groups[k] || []).push(it); });
+    var keys = Object.keys(groups), i = 0;
+    function next() {
+      while (mtActive < 6 && i < keys.length) {
+        (function (k) {
+          var g = groups[k], lang = g[0].lang, key = norm(g[0].text);
+          mtLoad(lang);
+          if (mtCache[lang][key]) { g.forEach(function (it) { it.apply(mtCache[lang][key]); }); return; }
+          if (mtFail[lang + key]) return;
+          mtActive++;
+          mtAsk(key, lang, function (t) {
+            mtActive--;
+            if (t && norm(t) !== key) { mtCache[lang][key] = t; mtSave(lang); g.forEach(function (it) { it.apply(t); }); }
+            else if (!t) mtFail[lang + key] = 1;
+            next();
+          });
+        })(keys[i++]);
+      }
+    }
+    next();
+  }
+
   function doText(node) {
-    var o = textOrig.get(node);
-    var now = node.nodeValue;
-    if (o === undefined) { o = now; textOrig.set(node, o); }
-    else if (cur !== 'fr' && now !== translate(o) && now !== o) { o = now; textOrig.set(node, o); } // texte modifié par la page
+    var o = textOrig.get(node), now = node.nodeValue, shown = textShown.get(node);
+    if (o === undefined || (now !== shown && now !== o)) { o = now; textOrig.set(node, o); }
     var v = translate(o);
+    if (v === o && cur !== 'fr' && mtEligible(o, node.parentNode)) {
+      var c = mtGet(o);
+      if (c) v = (o.match(/^\s*/)[0]) + c + (o.match(/\s*$/)[0]);
+      else {
+        var lang = cur;
+        mtQueueAdd(o, lang, function (t) {
+          if (cur !== lang || textOrig.get(node) !== o || !node.parentNode) return;
+          var r = o.match(/^\s*/)[0] + t + o.match(/\s*$/)[0];
+          node.nodeValue = r; textShown.set(node, r);
+        });
+      }
+    }
     if (v !== now) node.nodeValue = v;
+    textShown.set(node, v);
   }
   function doAttrs(el) {
     if (!el.getAttribute) return;
-    var store = attrOrig.get(el);
+    var store = attrOrig.get(el), sh = attrShown.get(el);
     ATTRS.forEach(function (a) {
       if (!el.hasAttribute(a)) return;
-      var now = el.getAttribute(a);
       if (a === 'title' && el.tagName === 'TITLE') return;
+      var now = el.getAttribute(a);
       if (!store) { store = {}; attrOrig.set(el, store); }
+      if (!sh) { sh = {}; attrShown.set(el, sh); }
       var o = store[a];
-      if (o === undefined || (now !== o && now !== translate(o))) { o = now; store[a] = o; }
+      if (o === undefined || (now !== sh[a] && now !== o)) { o = now; store[a] = o; }
       var v = translate(o);
+      if (v === o && cur !== 'fr' && mtEligible(o, el)) {
+        var c = mtGet(o);
+        if (c) v = c;
+        else {
+          var lang = cur;
+          mtQueueAdd(o, lang, function (t) {
+            if (cur !== lang || store[a] !== o) return;
+            el.setAttribute(a, t); sh[a] = t;
+          });
+        }
+      }
       if (v !== now) el.setAttribute(a, v);
+      sh[a] = v;
     });
   }
   function walk(root) {
@@ -426,6 +535,11 @@
   function doTitle() {
     if (titleOrig === null || (document.title !== titleSet && document.title !== titleOrig)) titleOrig = document.title;
     titleSet = translate(titleOrig);
+    if (titleSet === titleOrig && cur !== 'fr' && mtEligible(titleOrig)) {
+      var c = mtGet(titleOrig);
+      if (c) titleSet = c;
+      else { var lang = cur, o = titleOrig; mtQueueAdd(o, lang, function (t) { if (cur === lang && titleOrig === o) { titleSet = t; document.title = t; } }); }
+    }
     if (document.title !== titleSet) document.title = titleSet;
   }
 
@@ -536,6 +650,10 @@
     titleObserve();
     mo.observe(document.body, { childList: true, subtree: true });
     setLang(detect());
+    var rs; var rescan = function () { clearTimeout(rs); rs = setTimeout(function () { if (cur !== 'fr') apply(document.body); }, 350); };
+    document.addEventListener('click', rescan, true);
+    document.addEventListener('input', rescan, true);
+    setTimeout(rescan, 2500); setTimeout(rescan, 6000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
