@@ -1087,133 +1087,8 @@
   })();
 
   // ---------- Sélecteur de langue FR / EN ----------
-  (function(){
-    const en = {
-      "tagline": "RESEARCH · HEALTH · ENVIRONMENT",
-      "nav-accueil": "Home",
-      "nav-cemv": "About CEMV",
-      "nav-recherche": "Research",
-      "nav-projets": "Projects",
-      "nav-vecteurs": "Vectors",
-      "nav-publications": "Publications",
-      "nav-domaines": "Our fields",
-      "nav-actualites": "News",
-      "nav-galerie": "Gallery",
-      "nav-contact": "Contact",
-      "nav-member": "Member area",
-      "member-modal-title": "Member area",
-      "member-modal-desc": "Sign in to access your resources, publications and member-only CEMV tools.",
-      "member-modal-email": "Email address",
-      "member-modal-password": "Password",
-      "member-modal-submit": "Sign in",
-      "member-modal-forgot": "Forgot your password?",
-      "hero-eyebrow": "SCIENCE · INNOVATION · HEALTH · SUSTAINABILITY",
-      "hero-title": 'Understanding insects for better <span class="accent">human and animal health</span>',
-      "hero-desc": "The Centre for Medical and Veterinary Entomology (CEMV) works on research, surveillance and vector control, serving both people and animals.",
-      "hero-cta1": "Discover CEMV",
-      "hero-cta2": "Our research",
-      "hex-tag": "Vectors better understood, diseases better controlled",
-      "feature1-title": "Scientific research",
-      "feature1-desc": "Studying vectors and pathogens.",
-      "feature2-title": "Entomological surveillance",
-      "feature2-desc": "Tracking vector populations and resistance.",
-      "feature3-title": "Public and animal health",
-      "feature3-desc": "Helping prevent zoonotic diseases.",
-      "feature4-title": "Environment",
-      "feature4-desc": "Preserving ecosystems and biodiversity.",
-      "feature5-title": "Training &amp; expertise",
-      "feature5-desc": "Training researchers and students in their field, building capacity.",
-      "feature6-title": "Partnerships",
-      "feature6-desc": "Collaborating for lasting impact.",
-      "about-caption": "Research serving everyone's health",
-      "about-badge-desc": "Centre for Medical and Veterinary Entomology",
-      "about-eyebrow": "ABOUT CEMV",
-      "about-title": "A centre of research excellence",
-      "about-p1": "The Centre for Medical and Veterinary Entomology (CEMV) is a research unit specialised in the study of insects and arthropods that carry human and animal diseases.",
-      "about-p2": "Our mission is to produce scientific knowledge, develop innovative solutions and help fight vector-borne diseases across Africa and beyond.",
-      "about-btn": "Learn more →",
-      "stat1-label": "years of experience",
-      "stat2-label": "researchers and experts",
-      "stat3-label": "scientific publications",
-      "stat4-label": "international partners",
-      "domains-eyebrow": "OUR RESEARCH FIELDS",
-      "domains-title": "Themes at the heart of our mission",
-      "domains-link": "See all our fields →",
-      "d1-title": "Malaria and vector-borne diseases",
-      "d1-desc": "Vector studies, epidemiology, control.",
-      "d2-title": "Emerging and re-emerging diseases",
-      "d2-desc": "Surveillance and identification of pathogens.",
-      "d3-title": "Vector entomology",
-      "d3-desc": "Biology, ecology and behaviour of insects.",
-      "d4-title": "Animal health",
-      "d4-desc": "Animal vector-borne diseases and zoonoses.",
-      "d5-title": "Insecticide resistance",
-      "d5-desc": "Mechanisms and strategies for sustainable control.",
-      "d6-title": "Environment and biodiversity",
-      "d6-desc": "Impact of vectors on ecosystems.",
-      "d7-badge": "New",
-      "d7-title": "Agricultural entomology &amp; plant health",
-      "d7-desc": "Crop pests, plant protection and plant health — a field recently added to CEMV's work.",
-      "news-eyebrow": "NEWS &amp; EVENTS",
-      "news-title": "Latest news",
-      "news-btn": "See all news →",
-      "tag-recherche": "Research",
-      "tag-evenement": "Event",
-      "tag-partenariat": "Partnership",
-      "n1-title": 'New insecticide resistance genes identified in <em>Aedes aegypti</em>',
-      "n2-title": "CEMV takes part in the West Africa Forum on vector-borne diseases",
-      "n3-title": "Launch of the entomological surveillance project in the Gbêkê region",
-      "news-link": "Read more →",
-      "featured-eyebrow": "FLAGSHIP PROJECT",
-      "featured-title": "Mapping disease vectors across rural areas of Côte d'Ivoire",
-      "featured-desc": "A study to better understand vector distribution, identify at-risk areas and guide control strategies.",
-      "featured-btn": "Learn more →",
-      "footer-tagline": "Centre for Medical and Veterinary Entomology — advancing research on disease vectors in Africa.",
-      "footer-links-h": "Useful links",
-      "footer-contact-h": "Contact us",
-      "footer-responsable": "Head: Prof Touré Mahama",
-      "footer-newsletter-h": "Stay informed",
-      "footer-newsletter-p": "Get our latest news and publications.",
-      "footer-copyright": "© 2025 CEMV — Centre for Medical and Veterinary Entomology. All rights reserved.",
-      "footer-legal1": "Legal notice",
-      "footer-legal2": "Privacy policy",
-      "footer-legal3": "Sitemap"
-    };
-    const enPlaceholders = {
-      "footer-newsletter-placeholder": "Your email address"
-    };
-
-    const textEls = document.querySelectorAll('[data-i18n]');
-    const placeholderEls = document.querySelectorAll('[data-i18n-placeholder]');
-
-    // Sauvegarde du français d'origine avant toute traduction
-    textEls.forEach((el) => { el.dataset.fr = el.innerHTML; });
-    placeholderEls.forEach((el) => { el.dataset.frPlaceholder = el.getAttribute('placeholder'); });
-
-    const buttons = document.querySelectorAll('.lang-switch button');
-
-    function setLang(lang){
-      document.documentElement.lang = lang;
-      window.CEMV_LANG = lang;
-      textEls.forEach((el) => {
-        const key = el.dataset.i18n;
-        el.innerHTML = lang === 'en' ? (en[key] || el.dataset.fr) : el.dataset.fr;
-      });
-      placeholderEls.forEach((el) => {
-        const key = el.dataset.i18nPlaceholder;
-        el.setAttribute('placeholder', lang === 'en' ? (enPlaceholders[key] || el.dataset.frPlaceholder) : el.dataset.frPlaceholder);
-      });
-      buttons.forEach((btn) => btn.classList.toggle('active', btn.dataset.lang === lang));
-      if (typeof window.renderNews === 'function') window.renderNews();
-      if (typeof window.renderStats === 'function') window.renderStats();
-    }
-
-    window.CEMV_LANG = 'fr';
-
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => setLang(btn.dataset.lang));
-    });
-  })();
+  // Traduction : voir i18n.js (6 langues, toutes pages)
+  window.CEMV_LANG = window.CEMV_LANG || "fr";
 
   // ---------- Actualités dynamiques + Panneau d'administration ----------
   (function(){
@@ -1291,15 +1166,15 @@
       const grid = document.getElementById('news-grid');
       if (!grid) return;
       grid.innerHTML = newsData.slice(0, 6).map((item) => {
-        const title = item.title !== undefined && item.title !== '' ? item.title : (lang === 'en' ? item.en : item.fr);
+        const title = item.title !== undefined && item.title !== '' ? item.title : (lang === 'fr' ? item.fr : item.en);
         const tagInfo = tagLabels[item.tag] || tagLabels.recherche;
         return '<div class="news-card">' +
           '<div class="news-photo"><img src="' + (item.img || fallbackImg) + '" alt="' + escapeHtml(title.replace(/<[^>]+>/g,'')) + '"></div>' +
           '<div class="news-body">' +
-            '<div class="news-meta"><span class="news-date">' + escapeHtml(item.date) + '</span><span class="tag tag-' + item.tag + '">' + tagInfo[lang] + '</span></div>' +
+            '<div class="news-meta"><span class="news-date">' + escapeHtml(item.date) + '</span><span class="tag tag-' + item.tag + '">' + tagInfo.fr + '</span></div>' +
             '<h4>' + (typeof item.id === 'number' ? escapeHtml(title) : title) + '</h4>' +
             (item.summary ? '<p class="news-sum">' + escapeHtml(item.summary) + '</p>' : '') +
-            '<a href="' + (typeof item.id === 'number' ? 'actualite.html?id=' + item.id : 'actualites.html') + '" class="news-link">' + readMore[lang] + '</a>' +
+            '<a href="' + (typeof item.id === 'number' ? 'actualite.html?id=' + item.id : 'actualites.html') + '" class="news-link">' + readMore.fr + '</a>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -1312,7 +1187,7 @@
       const lang = window.CEMV_LANG || 'fr';
       if (newsData.length === 0) { track.innerHTML = ''; return; }
       const items = newsData.map((item) => {
-        const title = item.title !== undefined && item.title !== '' ? item.title : (lang === 'en' ? item.en : item.fr);
+        const title = item.title !== undefined && item.title !== '' ? item.title : (lang === 'fr' ? item.fr : item.en);
         const plain = title.replace(/<[^>]+>/g, '');
         return '<span><b>' + escapeHtml(item.date) + '</b>' + escapeHtml(plain) + '</span>';
       }).join('');
@@ -2506,7 +2381,7 @@
     let stats = null;
     window.renderStats = function(){
       if (!stats) return;
-      const en = (window.CEMV_LANG || 'fr') === 'en';
+      const en = (window.CEMV_LANG || 'fr') !== 'fr';
       list.innerHTML = stats.map((s) =>
         '<div class="stat-item"><span class="stat-icon">' + (icons[s.icon] || icons.flask || '') + '</span>' +
         '<span><strong>' + esc(s.display) + '</strong><span>' + esc(en && s.label_en ? s.label_en : s.label_fr) + '</span></span></div>'
@@ -2530,5 +2405,6 @@
   })();
 </script>
 
+<script src="i18n.js"></script>
 </body>
 </html>
