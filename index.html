@@ -1166,7 +1166,7 @@
       const grid = document.getElementById('news-grid');
       if (!grid) return;
       grid.innerHTML = newsData.slice(0, 6).map((item) => {
-        const title = item.title !== undefined && item.title !== '' ? item.title : (lang === 'fr' ? item.fr : item.en);
+        const title = item.title !== undefined && item.title !== '' ? item.title : item.fr;
         const tagInfo = tagLabels[item.tag] || tagLabels.recherche;
         return '<div class="news-card">' +
           '<div class="news-photo"><img src="' + (item.img || fallbackImg) + '" alt="' + escapeHtml(title.replace(/<[^>]+>/g,'')) + '"></div>' +
@@ -1187,7 +1187,7 @@
       const lang = window.CEMV_LANG || 'fr';
       if (newsData.length === 0) { track.innerHTML = ''; return; }
       const items = newsData.map((item) => {
-        const title = item.title !== undefined && item.title !== '' ? item.title : (lang === 'fr' ? item.fr : item.en);
+        const title = item.title !== undefined && item.title !== '' ? item.title : item.fr;
         const plain = title.replace(/<[^>]+>/g, '');
         return '<span><b>' + escapeHtml(item.date) + '</b>' + escapeHtml(plain) + '</span>';
       }).join('');

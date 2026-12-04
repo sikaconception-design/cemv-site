@@ -126,6 +126,13 @@
     ['Nos partenaires', 'Our partners', 'Nuestros socios', 'Os nossos parceiros', 'شركاؤنا', '我们的合作伙伴'],
     ['Actu CEMV', 'CEMV News', 'Noticias CEMV', 'Notícias CEMV', 'أخبار CEMV', 'CEMV 动态'],
 
+    /* ----- Bandeau défilant + actualités par défaut ----- */
+    ['Identification de nouveaux gènes de résistance aux insecticides chez Aedes aegypti', 'New insecticide resistance genes identified in Aedes aegypti', 'Identificación de nuevos genes de resistencia a los insecticidas en Aedes aegypti', 'Identificação de novos genes de resistência aos inseticidas em Aedes aegypti', 'اكتشاف جينات جديدة لمقاومة المبيدات الحشرية لدى بعوض الزاعجة المصرية Aedes aegypti', '在埃及伊蚊（Aedes aegypti）中发现新的杀虫剂抗性基因'],
+    ['Identification de nouveaux gènes de résistance aux insecticides chez', 'New insecticide resistance genes identified in', 'Identificación de nuevos genes de resistencia a los insecticidas en', 'Identificação de novos genes de resistência aos inseticidas em', 'اكتشاف جينات جديدة لمقاومة المبيدات الحشرية لدى', '发现新的杀虫剂抗性基因，涉及'],
+    ['Aedes aegypti', 'Aedes aegypti', 'Aedes aegypti', 'Aedes aegypti', 'Aedes aegypti', 'Aedes aegypti'],
+    ['Le CEMV participe au Forum sur les maladies vectorielles en Afrique de l\'Ouest', 'CEMV takes part in the West Africa Forum on vector-borne diseases', 'El CEMV participa en el Foro sobre enfermedades vectoriales en África Occidental', 'O CEMV participa no Fórum sobre doenças vetoriais na África Ocidental', 'المركز يشارك في منتدى غرب أفريقيا حول الأمراض المنقولة بالنواقل', 'CEMV参加西非病媒传播疾病论坛'],
+    ['Lancement du projet de surveillance entomologique dans la région du Gbêkê', 'Launch of the entomological surveillance project in the Gbêkê region', 'Lanzamiento del proyecto de vigilancia entomológica en la región de Gbêkê', 'Lançamento do projeto de vigilância entomológica na região de Gbêkê', 'إطلاق مشروع المراقبة الحشرية في منطقة غبيكي', '在盖贝凯地区启动昆虫学监测项目'],
+
     /* ----- Étiquettes (actualités, statuts, galerie…) ----- */
     ['Événement', 'Event', 'Evento', 'Evento', 'فعالية', '活动'],
     ['Partenariat', 'Partnership', 'Alianza', 'Parceria', 'شراكة', '合作'],
@@ -333,6 +340,13 @@
 
   /* Motifs avec nombres ou valeurs insérées dans la phrase */
   var PATTERNS = [
+    [/^(\d{1,2}) (janv\.?|févr\.?|mars|avr\.?|mai|juin|juil\.?|août|sept\.?|oct\.?|nov\.?|déc\.?) (\d{4})$/i, function (m) {
+      var mo = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'].indexOf(m[2].toLowerCase().replace('.', ''));
+      try {
+        var loc = { en: 'en-GB', es: 'es', pt: 'pt', ar: 'ar', zh: 'zh-CN' }[cur];
+        return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(+m[3], mo, +m[1]));
+      } catch (e) { return null; }
+    }],
     [/^Toutes? \((\d+)\)$/, function (m, fem) { return T(fem ? 'Toutes' : 'Tous') + ' (' + m[1] + ')'; }],
     [/^(\d+) publications?( sur (\d+))?$/, function (m) {
       var n = +m[1];
